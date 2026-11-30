@@ -6,3 +6,4 @@ numpy>=1.24.4
 PyQt5>=5.14.1
 pyserial>=3.5
 Pillow>=9.1
+matplotlib>=3.5

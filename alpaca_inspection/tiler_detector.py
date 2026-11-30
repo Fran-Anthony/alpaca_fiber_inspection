@@ -85,7 +85,8 @@ class TiledImpurityDetector:
 
     def predict_frame(self, frame, *, conf_particle=0.10, conf_straw=0.10, roi=None,
                       dedup="cross_tile_merge", merge="wbf", class_agnostic=False,
-                      tile_iou=0.45, color_order="BGR", skip_outer_rows=False):
+                      tile_iou=0.45, color_order="BGR", skip_outer_rows=False,
+                      base_conf=None, retain_low=False, nms_iou=0.45):
         """Devuelve detecciones globales y tiempos en milisegundos, con los orígenes de tiles."""
         if frame is None or frame.ndim != 3 or frame.shape[2] != 3 or frame.dtype != np.uint8:
             raise ValueError("Se esperaba una imagen de tres canales uint8.")
@@ -94,7 +95,9 @@ class TiledImpurityDetector:
         thresholds = {0: conf_particle, 1: conf_straw}
         if any(not 0 < threshold <= 1 for threshold in thresholds.values()):
             raise ValueError("Los umbrales de confianza deben estar en (0, 1].")
-        base_conf = min(thresholds.values())
+        base_conf = min(thresholds.values()) if base_conf is None else base_conf
+        if not 0 < base_conf <= min(thresholds.values()) or not 0 < nms_iou <= 1:
+            raise ValueError("base_conf o nms_iou fuera de rango.")
         if self.warmup_batches:
             blank = np.zeros((TILE_SIZE, TILE_SIZE, 3), dtype=np.uint8)
             for _ in range(self.warmup_batches):
@@ -114,13 +117,14 @@ class TiledImpurityDetector:
         inferred = perf_counter()
 
         if dedup == "batched_nms":
-            detections = self._nms(results, coords, width, height, class_agnostic)
+            detections = self._nms(results, coords, width, height, class_agnostic, nms_iou)
         elif dedup == "cross_tile_merge":
             detections = self._merge(results, coords, width, height, merge, class_agnostic)
         else:
             raise ValueError(f"Método de deduplicación desconocido: {dedup}")
 
-        detections = [d for d in detections if d["score"] >= thresholds[d["class_id"]]]
+        if not retain_low:
+            detections = [d for d in detections if d["score"] >= thresholds[d["class_id"]]]
         end = perf_counter()
         return detections, {
             "tiles": coords,
@@ -152,7 +156,7 @@ class TiledImpurityDetector:
         return detections
 
     @staticmethod
-    def _nms(results, coords, width, height, class_agnostic):
+    def _nms(results, coords, width, height, class_agnostic, nms_iou=0.45):
         import torch
         from torchvision.ops import batched_nms
 
@@ -169,7 +173,7 @@ class TiledImpurityDetector:
         valid = (data[:, 2] > data[:, 0]) & (data[:, 3] > data[:, 1])
         data, tile_ids = data[valid], tile_ids[valid]
         classes = torch.zeros_like(data[:, 5]) if class_agnostic else data[:, 5]
-        keep = batched_nms(data[:, :4], data[:, 4], classes, 0.45)
+        keep = batched_nms(data[:, :4], data[:, 4], classes, nms_iou)
         return [
             _detection(row[:4], row[4], int(row[5]), [coords[int(row[6])]])
             for row in torch.cat((data[keep], tile_ids[keep, None]), dim=1).cpu().tolist()

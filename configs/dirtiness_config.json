@@ -1,0 +1,51 @@
+{
+  "camera": {
+    "backend": "mindvision",
+    "source": "/dev/video0",
+    "width": 2448,
+    "height": 2048,
+    "fps": 15,
+    "roi": null,
+    "belt_axis": "auto"
+  },
+  "detection": {
+    "weights": "models/bestS.pt",
+    "tile_size": 640,
+    "overlap": 128,
+    "base_conf": 0.08,
+    "conf_particle": 0.1,
+    "conf_straw": 0.15,
+    "nms_iou": 0.45,
+    "class_agnostic": false,
+    "batch_size": 4,
+    "device": null,
+    "prefer_engine": true
+  },
+  "tracking": {
+    "min_hits": 3,
+    "max_age": 8,
+    "max_dist_px": 120.0,
+    "min_motion_px": 2.0,
+    "phase_corr_min_response": 0.15,
+    "max_motion_fraction": 0.3,
+    "reid_iou": 0.5
+  },
+  "coverage": {
+    "mode": "otsu",
+    "fixed_luma_threshold": 110,
+    "min_coverage": 0.15
+  },
+  "scoring": {
+    "w_particle": 1.0,
+    "w_straw": 1.0,
+    "T1_apta": 12.0,
+    "T2_reproceso": 25.0,
+    "S1_straw_obs": 7.0,
+    "S2_straw_reproceso": 15.0,
+    "calibrated_note": "Umbrales provisionales. Validar con especialista textil; índice óptico propio."
+  },
+  "report": {
+    "output_dir": "runtime/reportes_fibra",
+    "top_separation_s": 5.0
+  }
+}

@@ -1,0 +1,6 @@
+# Simulador sintético: no necesita PyTorch, CUDA, MVSDK ni Arduino.
+numpy>=1.24.4
+opencv-python>=4.8
+PyQt5>=5.14.1
+# Para videos/fotos con el detector real, instalar además las dependencias YOLO
+# de requirements.txt (en Jetson conservar los paquetes NVIDIA de JetPack).
